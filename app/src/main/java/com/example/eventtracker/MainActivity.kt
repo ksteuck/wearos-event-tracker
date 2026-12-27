@@ -2,7 +2,9 @@ package com.example.eventtracker
 
 import android.app.Activity
 import android.app.RemoteInput
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -69,6 +71,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repository = EventRepository.getInstance(applicationContext)
+        applyConfigIntent(intent, repository)
         setContent {
             MaterialTheme {
                 EventTrackerApp(repository = repository)
@@ -76,9 +79,41 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        applyConfigIntent(intent, EventRepository.getInstance(applicationContext))
+    }
+
     override fun onResume() {
         super.onResume()
         EventRepository.getInstance(applicationContext).refreshFromDisk()
+    }
+
+    private fun applyConfigIntent(intent: Intent?, repository: EventRepository) {
+        if (intent == null) return
+        val hasUrl = intent.hasExtra(EXTRA_SCRIPT_URL)
+        val hasSecret = intent.hasExtra(EXTRA_SECRET_TOKEN)
+        val hasLabel = intent.hasExtra(EXTRA_DEFAULT_LABEL)
+        val hasAutoSync = intent.hasExtra(EXTRA_AUTO_SYNC)
+        if (!hasUrl && !hasSecret && !hasLabel && !hasAutoSync) return
+
+        val current = repository.settings.value
+        val updated = TrackerSettings(
+            scriptUrl = if (hasUrl) intent.getStringExtra(EXTRA_SCRIPT_URL).orEmpty() else current.scriptUrl,
+            secretToken = if (hasSecret) intent.getStringExtra(EXTRA_SECRET_TOKEN).orEmpty() else current.secretToken,
+            defaultLabel = if (hasLabel) intent.getStringExtra(EXTRA_DEFAULT_LABEL).orEmpty() else current.defaultLabel,
+            autoSync = if (hasAutoSync) intent.getBooleanExtra(EXTRA_AUTO_SYNC, current.autoSync) else current.autoSync
+        )
+        repository.updateSettings(updated)
+        Toast.makeText(this, "Sheet settings updated", Toast.LENGTH_SHORT).show()
+    }
+
+    companion object {
+        const val EXTRA_SCRIPT_URL = "script_url"
+        const val EXTRA_SECRET_TOKEN = "secret_token"
+        const val EXTRA_DEFAULT_LABEL = "default_label"
+        const val EXTRA_AUTO_SYNC = "auto_sync"
     }
 }
 
