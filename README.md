@@ -27,7 +27,14 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 *(Or open `/home/antigravity/wearos-event-tracker` in Android Studio and run on a Wear OS watch/emulator.)*
 
 ## 3. Configure on Your Watch
-1. Open **Event Tracker** on the watch → **Sheet Settings**.
-2. Paste your **Apps Script Web App URL** (and **Secret Token** if you set one) and tap **Save Settings**.
-3. Swipe from your watch face to add the **Quick Event Log** tile.
-4. Tap **LOG** on the tile anytime—the timestamp is recorded immediately without launching the app and synced to your Google Sheet.
+You can configure the watch in any of three ways:
+- **Via `adb` (recommended when sideloading)**:
+  ```bash
+  adb shell am start -n com.example.eventtracker/.MainActivity \
+    --es script_url "https://script.google.com/macros/s/.../exec" \
+    --es secret_token "your-secret-token"
+  ```
+- **Via `RemoteInput` on the watch**: Open **Event Tracker → Sheet Settings**, tap **Apps Script URL** / **Secret Token**, and tap the keyboard icon to use **"Type on phone"** (if supported by your watch/phone).
+- **Via Phone Browser (when on the same Wi-Fi without client isolation)**: Tap **Setup via Phone Browser** in **Sheet Settings**.
+
+Then swipe from your watch face to add the **Quick Event Log** tile and tap **LOG** anytime—the timestamp is recorded immediately without launching the app and synced to your Google Sheet.
