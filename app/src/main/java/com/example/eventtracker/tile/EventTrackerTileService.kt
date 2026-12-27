@@ -227,7 +227,7 @@ class EventTrackerTileService : TileService() {
         val logButton = Button.Builder(this, logClickable)
             .setTextContent(buttonText, Typography.TYPOGRAPHY_TITLE3)
             .setContentDescription("Log Event")
-            .setSize(dp(72f))
+            .setSize(dp(76f))
             .setButtonColors(
                 ButtonColors(
                     argb(buttonBgColor),
@@ -236,13 +236,6 @@ class EventTrackerTileService : TileService() {
             )
             .build()
 
-        val historyChip = CompactChip.Builder(
-            this,
-            "History",
-            openAppClickable,
-            deviceParameters
-        ).build()
-
         val centerColumn = LayoutElementBuilders.Column.Builder()
             .setWidth(wrap())
             .setHeight(wrap())
@@ -250,7 +243,7 @@ class EventTrackerTileService : TileService() {
             .addContent(logButton)
             .addContent(
                 LayoutElementBuilders.Spacer.Builder()
-                    .setHeight(dp(4f))
+                    .setHeight(dp(6f))
                     .build()
             )
             .addContent(
@@ -265,12 +258,6 @@ class EventTrackerTileService : TileService() {
                     .setColor(argb(COLOR_TEXT_SECONDARY))
                     .build()
             )
-            .addContent(
-                LayoutElementBuilders.Spacer.Builder()
-                    .setHeight(dp(4f))
-                    .build()
-            )
-            .addContent(historyChip)
             .build()
 
         return PrimaryLayout.Builder(deviceParameters)
@@ -288,6 +275,14 @@ class EventTrackerTileService : TileService() {
                     .setHorizontalAlignment(LayoutElementBuilders.HORIZONTAL_ALIGN_CENTER)
                     .addContent(centerColumn)
                     .build()
+            )
+            .setPrimaryChipContent(
+                CompactChip.Builder(
+                    this,
+                    "History",
+                    openAppClickable,
+                    deviceParameters
+                ).build()
             )
             .build()
     }
