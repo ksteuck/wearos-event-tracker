@@ -7,10 +7,14 @@ import android.os.Vibrator
 import android.os.VibratorManager
 
 object HapticHelper {
+    private const val RECORDED_VIBRATION_MS = 120L
+
     fun vibrateRecorded(context: Context) {
         val vibrator = getVibrator(context) ?: return
         if (!vibrator.hasVibrator()) return
-        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
+        vibrator.vibrate(
+            VibrationEffect.createOneShot(RECORDED_VIBRATION_MS, VibrationEffect.DEFAULT_AMPLITUDE)
+        )
     }
 
     private fun getVibrator(context: Context): Vibrator? {

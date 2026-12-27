@@ -1,5 +1,8 @@
 package com.example.eventtracker.tile
 
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import androidx.wear.protolayout.ActionBuilders
 import androidx.wear.protolayout.ColorBuilders.argb
 import androidx.wear.protolayout.DeviceParametersBuilders
@@ -55,6 +58,12 @@ class EventTrackerTileService : TileService() {
                     if (settings.autoSync && settings.isConfigured) {
                         SyncWorker.enqueue(applicationContext)
                     }
+                    scheduleTileReset(applicationContext, FEEDBACK_DURATION_MS)
+                } else if (result is RecordResult.Cooldown) {
+                    scheduleTileReset(
+                        applicationContext,
+                        result.remainingMs.coerceAtLeast(300L)
+                    )
                 }
             }
         } else {
@@ -217,7 +226,8 @@ class EventTrackerTileService : TileService() {
 
         val logButton = Button.Builder(this, logClickable)
             .setTextContent(buttonText, Typography.TYPOGRAPHY_TITLE3)
-            .setSize(dp(76f))
+            .setContentDescription("Log Event")
+            .setSize(dp(72f))
             .setButtonColors(
                 ButtonColors(
                     argb(buttonBgColor),
@@ -226,6 +236,13 @@ class EventTrackerTileService : TileService() {
             )
             .build()
 
+        val historyChip = CompactChip.Builder(
+            this,
+            "History",
+            openAppClickable,
+            deviceParameters
+        ).build()
+
         val centerColumn = LayoutElementBuilders.Column.Builder()
             .setWidth(wrap())
             .setHeight(wrap())
@@ -233,7 +250,7 @@ class EventTrackerTileService : TileService() {
             .addContent(logButton)
             .addContent(
                 LayoutElementBuilders.Spacer.Builder()
-                    .setHeight(dp(6f))
+                    .setHeight(dp(4f))
                     .build()
             )
             .addContent(
@@ -248,6 +265,12 @@ class EventTrackerTileService : TileService() {
                     .setColor(argb(COLOR_TEXT_SECONDARY))
                     .build()
             )
+            .addContent(
+                LayoutElementBuilders.Spacer.Builder()
+                    .setHeight(dp(4f))
+                    .build()
+            )
+            .addContent(historyChip)
             .build()
 
         return PrimaryLayout.Builder(deviceParameters)
@@ -266,14 +289,6 @@ class EventTrackerTileService : TileService() {
                     .addContent(centerColumn)
                     .build()
             )
-            .setPrimaryChipContent(
-                CompactChip.Builder(
-                    this,
-                    "History",
-                    openAppClickable,
-                    deviceParameters
-                ).build()
-            )
             .build()
     }
 
@@ -287,9 +302,23 @@ class EventTrackerTileService : TileService() {
 
     companion object {
         private const val RESOURCES_VERSION = "1"
-        private const val FEEDBACK_DURATION_MS = 1_200L
+        private const val FEEDBACK_DURATION_MS = 1_000L
         const val ACTION_LOG_EVENT = "action_log_event"
         const val ACTION_OPEN_APP = "action_open_app"
+
+        private val mainHandler = Handler(Looper.getMainLooper())
+        private var pendingResetRunnable: Runnable? = null
+
+        private fun scheduleTileReset(context: Context, delayMs: Long) {
+            val appContext = context.applicationContext
+            pendingResetRunnable?.let { mainHandler.removeCallbacks(it) }
+            val runnable = Runnable {
+                getUpdater(appContext).requestUpdate(EventTrackerTileService::class.java)
+                pendingResetRunnable = null
+            }
+            pendingResetRunnable = runnable
+            mainHandler.postDelayed(runnable, delayMs)
+        }
 
         private const val COLOR_PRIMARY = 0xFFA8C7FA.toInt()
         private const val COLOR_ON_PRIMARY = 0xFF062E6F.toInt()
