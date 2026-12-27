@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -58,6 +59,7 @@ import com.example.eventtracker.sync.SheetsExporter
 import com.example.eventtracker.sync.SyncWorker
 import com.example.eventtracker.tile.EventTrackerTileService
 import com.example.eventtracker.ui.HapticHelper
+import com.example.eventtracker.ui.PhoneConfigServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -357,6 +359,37 @@ fun SettingsScreen(
     var defaultLabel by remember(initial) { mutableStateOf(initial.defaultLabel) }
     var autoSync by remember(initial) { mutableStateOf(initial.autoSync) }
 
+    var serverUrl by remember { mutableStateOf<String?>(null) }
+    var serverStatus by remember { mutableStateOf<String?>(null) }
+
+    val server = remember {
+        PhoneConfigServer(
+            currentSettings = {
+                TrackerSettings(
+                    scriptUrl = scriptUrl,
+                    secretToken = secretToken,
+                    defaultLabel = defaultLabel,
+                    autoSync = autoSync
+                )
+            },
+            onSaveSettings = { updated ->
+                scriptUrl = updated.scriptUrl
+                secretToken = updated.secretToken
+                defaultLabel = updated.defaultLabel
+                autoSync = updated.autoSync
+                repository.updateSettings(updated)
+                serverUrl = null
+                serverStatus = "✓ Saved from phone!"
+            }
+        )
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            server.stop()
+        }
+    }
+
     val listState = rememberScalingLazyListState()
 
     Scaffold(
@@ -377,6 +410,60 @@ fun SettingsScreen(
                     color = Color(0xFFA8C7FA),
                     modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
                 )
+            }
+
+            item {
+                Chip(
+                    onClick = {
+                        if (serverUrl != null) {
+                            server.stop()
+                            serverUrl = null
+                            serverStatus = null
+                        } else {
+                            val started = runCatching { server.start(8765) }.getOrNull()
+                                ?: runCatching { server.start(0) }.getOrNull()
+                            if (started != null) {
+                                serverUrl = started
+                                serverStatus = "Open in phone browser:"
+                            } else {
+                                serverStatus = "Connect watch to Wi-Fi first"
+                            }
+                        }
+                    },
+                    label = {
+                        Text(
+                            if (serverUrl != null) "Stop Phone Setup" else "Setup via Phone Browser"
+                        )
+                    },
+                    secondaryLabel = {
+                        Text(
+                            serverUrl ?: "Paste URL & secret from phone",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    colors = if (serverUrl != null) {
+                        ChipDefaults.chipColors(
+                            backgroundColor = Color(0xFF81C995),
+                            contentColor = Color(0xFF073B1A)
+                        )
+                    } else {
+                        ChipDefaults.primaryChipColors()
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+
+            if (serverStatus != null) {
+                item {
+                    Text(
+                        text = if (serverUrl != null) "$serverStatus\n$serverUrl" else serverStatus!!,
+                        style = MaterialTheme.typography.caption2,
+                        color = Color(0xFF81C995),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 2.dp)
+                    )
+                }
             }
 
             item {

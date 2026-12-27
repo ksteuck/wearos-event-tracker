@@ -147,4 +147,14 @@ class EventTrackerUnitTest {
         assertTrue(afterCooldown is com.example.eventtracker.data.RecordResult.Recorded)
         assertEquals(2, repo.getAllEvents().size)
     }
+
+    @Test
+    fun phoneConfigServer_parsesFormUrlEncodedPayload() {
+        val body = "scriptUrl=https%3A%2F%2Fscript.google.com%2Fmacros%2Fs%2Fabc%2Fexec&secretToken=my+sec%21&defaultLabel=Coffee&autoSync=1"
+        val parsed = com.example.eventtracker.ui.PhoneConfigServer.parseFormUrlEncoded(body)
+        assertEquals("https://script.google.com/macros/s/abc/exec", parsed["scriptUrl"])
+        assertEquals("my sec!", parsed["secretToken"])
+        assertEquals("Coffee", parsed["defaultLabel"])
+        assertEquals("1", parsed["autoSync"])
+    }
 }
